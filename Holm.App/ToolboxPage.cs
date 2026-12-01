@@ -35,6 +35,7 @@ internal sealed class ToolboxPage : HubView
         page.Children.Add(Section("Text", "Count, sort, clean up and change the case of a text.", TextTool()));
         page.Children.Add(Section("Percent and tip", "Quick sums.", PercentTool()));
         Child = HubTheme.Scroller(page);
+        Anim.Cascade(page, 40);
     }
 
     static TextBlock Say(string text, IBrush? color = null) => new() { Text = text, FontSize = 12, Foreground = color ?? HubTheme.Dim, TextWrapping = TextWrapping.Wrap };
@@ -58,11 +59,13 @@ internal sealed class ToolboxPage : HubView
             if (e.InitialPressMouseButton != MouseButton.Left) return;
             inner.IsVisible = !inner.IsVisible;
             chevron.Text = inner.IsVisible ? "⌃" : "⌄";
+            if (inner.IsVisible) Anim.In(inner, 0, 8, 220);
         };
         _first = false;
         return new Border
         {
-            Background = HubTheme.Card, CornerRadius = new CornerRadius(12), Padding = new Thickness(14, 10), Margin = new Thickness(0, 0, 0, 8),
+            Background = HubTheme.Card, CornerRadius = new CornerRadius(HubTheme.Round(12)), Padding = new Thickness(16, 12), Margin = new Thickness(0, 0, 0, 8),
+            BorderBrush = HubTheme.Line, BorderThickness = new Thickness(1),
             Child = new StackPanel { Children = { head, inner } },
         };
     }

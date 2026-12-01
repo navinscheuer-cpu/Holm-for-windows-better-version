@@ -17,7 +17,7 @@ namespace Holm.App;
 
 /// <summary>
 /// Updates (the WPF app's MainWindow.Updates.cs; UpdateService and UpdateInstaller linked): a look at GitHub's latest
-/// release shortly after start and every two hours, a pop-out and a row in the open notch when one is out, and the
+/// release a few seconds after start and every five minutes, a pop-out and a row in the open notch when one is out, and the
 /// Updates page in the Holm window. On Windows the update replaces this file and Holm restarts, as the WPF app does;
 /// on Linux, where there is no Holm.exe to replace, the button opens the release page.
 /// </summary>
@@ -25,7 +25,9 @@ public sealed partial class NotchWindow
 {
     static readonly Version RunningVersion = Assembly.GetEntryAssembly()?.GetName().Version ?? new Version(1, 0, 0);
     readonly CancellationTokenSource _updateLifetime = new();
-    readonly DispatcherTimer _updateTimer = new() { Interval = TimeSpan.FromSeconds(20) };
+    /// <summary>First look a few seconds after start, then this often.</summary>
+    static readonly TimeSpan UpdateEvery = TimeSpan.FromMinutes(5);
+    readonly DispatcherTimer _updateTimer = new() { Interval = TimeSpan.FromSeconds(4) };
     UpdateService? _updates;
     UpdateRelease? _availableUpdate;
     bool _checkingUpdates, _installingUpdate, _updatesClosing, _updateNotification, _trimmedAfterFirstCheck;
@@ -47,7 +49,7 @@ public sealed partial class NotchWindow
     {
         _updateTimer.Tick += (_, _) =>
         {
-            _updateTimer.Interval = TimeSpan.FromHours(2);
+            _updateTimer.Interval = UpdateEvery;
             _ = CheckForUpdatesAsync(manual: false);
         };
         // A click on the "is available" pop-out updates, as in the WPF app.
@@ -63,7 +65,7 @@ public sealed partial class NotchWindow
     void StartUpdates()
     {
         if (_updatesClosing || !_settings.CheckForUpdatesAutomatically) return;
-        _updateTimer.Interval = TimeSpan.FromSeconds(20);
+        _updateTimer.Interval = TimeSpan.FromSeconds(4);
         _updateTimer.Start();
     }
 
@@ -90,7 +92,7 @@ public sealed partial class NotchWindow
         content.Children.Add(new TextBlock { Text = $"Holm {RunningVersion.ToString(3)}", FontSize = 17, FontWeight = FontWeight.SemiBold });
         content.Children.Add(new TextBlock { Text = "Check for a new release and update Holm when you're ready.", Foreground = HubTheme.Dim, Margin = new Thickness(0, 6, 0, 0), TextWrapping = TextWrapping.Wrap });
         var automatic = new CheckBox { Content = "Check for updates automatically", IsChecked = _settings.CheckForUpdatesAutomatically, Foreground = Look.Ink, Margin = new Thickness(0, 18, 0, 0) };
-        ToolTip.SetTip(automatic, "Checks shortly after Holm starts and every two hours. Updates are installed only when you choose.");
+        ToolTip.SetTip(automatic, "Checks a few seconds after Holm starts and every five minutes. A message appears at the top; the update is installed when you click it.");
         automatic.IsCheckedChanged += (_, _) => SetAutomaticUpdateChecks(automatic.IsChecked == true);
         content.Children.Add(automatic);
         _updatesStatusText = new TextBlock { Margin = new Thickness(0, 22, 0, 16), TextWrapping = TextWrapping.Wrap };
@@ -104,6 +106,15 @@ public sealed partial class NotchWindow
         _installUpdateButton.Click += async (_, _) => await InstallUpdateAsync();
         actions.Children.Add(_installUpdateButton);
         content.Children.Add(actions);
+        var more = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 10, 0, 0) };
+        var news = HubTheme.Action("What's new");
+        news.Click += (_, _) => ShowHub("news");
+        var problem = HubTheme.Action("Report a problem");
+        problem.Margin = new Thickness(10, 0, 0, 0);
+        problem.Click += (_, _) => _shell.Open(ReportUrl);
+        more.Children.Add(news);
+        more.Children.Add(problem);
+        content.Children.Add(more);
         var page = new UpdatesView { Child = new Border { Background = HubTheme.Card, CornerRadius = new CornerRadius(12), VerticalAlignment = VerticalAlignment.Top, Child = content } };
         RefreshUpdateMenu(refreshNotification: false);
         return page;

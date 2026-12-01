@@ -38,7 +38,7 @@ internal sealed class GroupsPage : HubView
     static IBrush B(uint argb) => new SolidColorBrush(Color.FromUInt32(argb)).ToImmutable();
 
     // The same shades as ChatPage.
-    static readonly IBrush ListBack = Look.InkA(0x0E), ConversationBack = B(0x40000000), TheirBubble = HubTheme.CardStrong,
+    static readonly IBrush ListBack = Look.InkA(0x0E), ConversationBack = HubTheme.ConversationVeil, TheirBubble = HubTheme.CardStrong,
         Composer = HubTheme.CardStrong, ComposerEdge = Look.InkA(0x1C);
     static readonly IBrush MyBubble = new LinearGradientBrush
     {
@@ -59,6 +59,8 @@ internal sealed class GroupsPage : HubView
     Action<string> _mention = _ => { };
     ScrollViewer? _scroll;
     bool _gone;
+    readonly System.Collections.Generic.HashSet<string> _seen = new();
+    bool _filled;
 
     /// <summary>The group whose conversation is shown.</summary>
     public string? GroupId { get; private set; }
@@ -398,8 +400,11 @@ internal sealed class GroupsPage : HubView
                 });
             bool joinsPrevious = !newTime && Together(previous, message);
             bool joinsNext = next != null && Together(message, next) && next.Sent - message.Sent < TimeGapSeconds;
-            _messages.Children.Add(Bubble(group, message, joinsPrevious, joinsNext));
+            var bubble = Bubble(group, message, joinsPrevious, joinsNext);
+            _messages.Children.Add(bubble);
+            if (_seen.Add(message.Id) && _filled) Anim.Pop(bubble);
         }
+        _filled = true;
         if (atEnd) Dispatcher.UIThread.Post(() => _scroll?.ScrollToEnd(), DispatcherPriority.Loaded);
     }
 

@@ -24,6 +24,7 @@ public sealed partial class NotchWindow
     Friend? _hubFriend;
     SocialContext? _social;
     ChatStore _chats = null!;
+    GuardController _guard = null!;
     string? _lastOfferedInvite;
     (Friend Friend, string Id)? _taskGif;
     Action? _stopTaskGif;
@@ -32,8 +33,11 @@ public sealed partial class NotchWindow
     {
         _chats = new ChatStore(Path.Combine(Diag.Folder, "chats.json"));
         _chats.Changed += _ => Dispatcher.UIThread.Post(() => _settingsWindow?.RefreshBadges());
+        Anim.Enabled = () => _settings.Animations;
         InitGroups();
         InitCalendar();
+        _ = ShowWhatsNewAsync();
+        _guard = new GuardController(System.IO.Path.Combine(Diag.Folder, "guard.json"));
         _friends.ChatReceived += OnChatReceived;
         _friends.GifReceived += OnGifReceived;
         _friends.ReactionReceived += OnReactionReceived;
@@ -70,12 +74,10 @@ public sealed partial class NotchWindow
                 () => social.Chats.UnreadTotal),
             new("groups", "", "Groups", "Chat with several friends at once", NewGroupsPage,
                 () => _groups.All.Sum(g => _groupChats.Unread(g.Id))),
-            new("calendar", "\uE787", "Calendar", "Your own appointments, for each account", NewCalendarPage),
-            new("toolbox", "", "Toolbox", "QR code, passwords, safe notes, converter and more", () => new ToolboxPage(TrySetClipboardAsync, Path.Combine(Diag.Folder, "vault.dat"))),
-            new("achievements", "\uE734", "Achievements", "What you've done with Holm",
-                () => new AchievementsPage(_achievements)),
             new("add", FriendGlyph, "Add a friend", "Share your invite code, or type in a friend's",
                 () => new AddFriendPage(social), () => social.Incoming().Count),
+            new("achievements", "\uE734", "Achievements", "What you've done with Holm",
+                () => new AchievementsPage(_achievements)),
         };
     }
 

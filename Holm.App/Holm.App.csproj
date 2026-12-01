@@ -2,7 +2,7 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <!-- The cross-platform rewrite's own version, ahead of the WPF app's (WinNotch.csproj) it is meant to follow. -->
-    <Version>2.10.0</Version>
+    <Version>2.19.0</Version>
     <ReleaseIsland>Brecqhou</ReleaseIsland>
     <!-- The updater installs only an exe whose product name is "Holm" (UpdateService.ValidateExecutable). -->
     <Product>Holm</Product>
@@ -54,6 +54,8 @@
     <PackageReference Include="Avalonia.Fonts.Inter" Version="12.1.6" />
     <!-- QR codes for Beam to a phone, as the WPF app makes them. -->
     <PackageReference Include="QRCoder" Version="1.7.0" />
+    <!-- Finds people in the camera picture on this PC (with the YOLOX model below). -->
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.23.0" />
     <PackageReference Include="AvaloniaUI.DiagnosticsSupport" Version="2.2.3">
       <IncludeAssets Condition="'$(Configuration)' != 'Debug'">None</IncludeAssets>
       <PrivateAssets Condition="'$(Configuration)' != 'Debug'">All</PrivateAssets>
@@ -62,6 +64,7 @@
 
   <ItemGroup>
     <AvaloniaResource Include="Assets\HolmIcons.ttf" />
+    <!-- The YOLOX models that find people (Megvii, Apache License 2.0) are not in the program: Holm fetches them from the GitHub release "models-1" when needed. -->
     <AvaloniaResource Include="Assets\IBMPlexMono\*;Assets\Spectral\*" />
     <AvaloniaResource Include="Assets\incoming-file.wav" />
     <AvaloniaResource Include="Assets\AiLauncher\*.png" />

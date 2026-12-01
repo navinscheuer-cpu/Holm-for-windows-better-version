@@ -58,6 +58,13 @@ sealed partial class SettingsWindow : Window
     readonly Dictionary<string, (Border Item, TextBlock Glyph, Border Badge, TextBlock BadgeText)> _navItems = new();
     readonly IReadOnlyList<HubPage> _social, _extra, _tools;
     HubView? _shownView;
+    IReadOnlyList<SettingsGroup> _groupList = Array.Empty<SettingsGroup>();
+    /// <summary>The page's icon in its own colour, beside the title (not in the word designs).</summary>
+    readonly Border _headerChip = new()
+    {
+        Width = 44, Height = 44, Margin = new Thickness(0, 0, 14, 0), VerticalAlignment = VerticalAlignment.Center, IsVisible = false,
+    };
+    TextBox _search = null!;
     Control _footer = null!;
     readonly Dictionary<string, Control> _pages = new();
     readonly Dictionary<string, (string Title, string Subtitle)> _titles = new();
@@ -89,6 +96,7 @@ sealed partial class SettingsWindow : Window
         _tools = tools ?? Array.Empty<HubPage>();
         _extra = extra ?? Array.Empty<HubPage>();
         _animations = animations;
+        _groupList = groups;
         _profile = profile;
         _me = me;
         _social = social ?? Array.Empty<HubPage>();
@@ -141,7 +149,31 @@ sealed partial class SettingsWindow : Window
             DockPanel.SetDock(card, Dock.Top);
             sidebar.Children.Add(card);
         }
-        sidebar.Children.Add(Scroller(nav));
+        // A search over every page and setting: type, then click what you want.
+        var navScroll = Scroller(nav);
+        var results = new StackPanel();
+        var resultsScroll = Scroller(results);
+        resultsScroll.IsVisible = false;
+        _search = HubTheme.Field("Search settings\u2026  (Ctrl+F)");
+        _search.Margin = new Thickness(0, 0, 0, 10);
+        DockPanel.SetDock(_search, Dock.Top);
+        sidebar.Children.Add(_search);
+        _search.TextChanged += (_, _) =>
+        {
+            string query = (_search.Text ?? "").Trim();
+            resultsScroll.IsVisible = query.Length > 0;
+            navScroll.IsVisible = query.Length == 0;
+            if (query.Length == 0) return;
+            FillResults(results, query, groups);
+            Anim.Cascade(results, 18, 8);
+        };
+        _search.KeyDown += (_, e) =>
+        {
+            if (e.Key != Key.Escape || string.IsNullOrEmpty(_search.Text)) return;
+            _search.Text = "";
+            e.Handled = true; // Esc clears the search first; the next one closes the window
+        };
+        sidebar.Children.Add(new Grid { Children = { navScroll, resultsScroll } });
 
         if (_social.Count > 0)
         {
@@ -225,12 +257,14 @@ sealed partial class SettingsWindow : Window
 
         // ── content ──
         var content = new DockPanel { Margin = new Thickness(28, 18, 22, 20) };
-        var header = new Grid { Background = Brushes.Transparent, Margin = new Thickness(0, 0, 0, 16), ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+        var header = new Grid { Background = Brushes.Transparent, Margin = new Thickness(0, 0, 0, 16), ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
         header.PointerPressed += (_, e) => { if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) BeginMoveDrag(e); };
-        var titles = new StackPanel();
+        var titles = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         titles.Children.Add(_pageTitle);
         titles.Children.Add(_pageSubtitle);
+        Grid.SetColumn(titles, 1);
         header.Children.Add(titles);
+        header.Children.Add(_headerChip);
         var close = new Border
         {
             Width = 30, Height = 30, CornerRadius = new CornerRadius(15), Background = Card, Cursor = new Cursor(StandardCursorType.Hand),
@@ -241,7 +275,7 @@ sealed partial class SettingsWindow : Window
         close.PointerExited += (_, _) => close.Background = Card;
         close.PointerPressed += (_, e) => e.Handled = true; // not the start of a drag
         close.PointerReleased += (_, _) => Close();
-        Grid.SetColumn(close, 1);
+        Grid.SetColumn(close, 2);
         header.Children.Add(close);
         DockPanel.SetDock(header, Dock.Top);
         content.Children.Add(header);
@@ -298,6 +332,12 @@ sealed partial class SettingsWindow : Window
             e.Handled = true;
             if (_dialog.IsVisible) HideDialog(); else Close();
         };
+        KeyDown += (_, e) =>
+        {
+            if (e.Key != Key.F || (e.KeyModifiers & KeyModifiers.Control) == 0) return;
+            e.Handled = true;
+            _search.Focus();
+        };
         Activated += (_, _) =>
         {
             if (Page == SecretPage && FocusManager?.GetFocusedElement() == null) _pageHost.Focus();
@@ -329,13 +369,16 @@ sealed partial class SettingsWindow : Window
         if (!settings && _social.Concat(_tools).Concat(_extra).FirstOrDefault(p => p.Key == key) is { } social) page = _shownView = social.Build();
         Page = key;
         _pageHost.Child = page;
+        if (page != null) Anim.In(page);
         if (key == SecretPage && IsActive) _pageHost.Focus();
         (_pageTitle.Text, _pageSubtitle.Text) = (Look.Heading(_titles[key].Title), _titles[key].Subtitle);
+        ShowHeaderChip(key);
         _footer.IsVisible = settings;
         foreach (var (k, item) in _navItems)
         {
             bool on = k == key;
             item.Item.Background = on ? Selected : Brushes.Transparent;
+            item.Item.BorderBrush = on ? Accent : Brushes.Transparent;
             item.Glyph.Foreground = on ? Accent : Dim;
         }
         RefreshBadges();
@@ -356,6 +399,61 @@ sealed partial class SettingsWindow : Window
             e.Handled = true;
             setting.Revealed?.Invoke();
         }
+    }
+
+    static readonly Color[] PageColors =
+    {
+        Color.FromRgb(0x0A, 0x84, 0xFF), Color.FromRgb(0x30, 0xD1, 0x58), Color.FromRgb(0xFF, 0x9F, 0x0A), Color.FromRgb(0xBF, 0x5A, 0xF2),
+        Color.FromRgb(0xFF, 0x37, 0x5F), Color.FromRgb(0x64, 0xD2, 0xFF), Color.FromRgb(0xFF, 0xD6, 0x0A), Color.FromRgb(0x5E, 0x5C, 0xE6),
+    };
+
+    /// <summary>The chip beside the title: the page's icon, in a colour of its own (a page keeps its colour).</summary>
+    void ShowHeaderChip(string key)
+    {
+        string? glyph = key == ProfileKey ? "\uE77B"
+            : _groupList.FirstOrDefault(g => g.Key == key)?.Glyph ?? _social.Concat(_tools).Concat(_extra).FirstOrDefault(p => p.Key == key)?.Glyph;
+        _headerChip.IsVisible = glyph != null && !Look.Instrument;
+        if (glyph == null) return;
+        var color = _groupList.FirstOrDefault(g => g.Key == key)?.Color
+            ?? PageColors[(int)((uint)key.Aggregate(17, (h, c) => h * 31 + c) % PageColors.Length)];
+        _headerChip.CornerRadius = new CornerRadius(HubTheme.Round(13));
+        _headerChip.Background = new SolidColorBrush(Color.FromArgb(0x38, color.R, color.G, color.B));
+        _headerChip.Child = Glyph(glyph, 20, new SolidColorBrush(color));
+    }
+
+    /// <summary>The pages and settings that match what was typed, as rows that open them.</summary>
+    void FillResults(StackPanel results, string query, IReadOnlyList<SettingsGroup> groups)
+    {
+        results.Children.Clear();
+        bool Has(string? text) => text != null && text.Contains(query, StringComparison.CurrentCultureIgnoreCase);
+        var found = new List<(string Title, string Where, string Key)>();
+        foreach (var page in _social.Concat(_tools).Concat(_extra))
+            if (Has(page.Title) || Has(page.Subtitle)) found.Add((page.Title, "Page", page.Key));
+        foreach (var group in groups)
+        {
+            if (Has(group.Title)) found.Add((group.Title, "Settings", group.Key));
+            foreach (var setting in group.Switches)
+                if (setting.Secret == null && (Has(setting.Header) || Has(setting.Help))) found.Add((setting.Header, group.Title, group.Key));
+        }
+        foreach (var (title, where, key) in found.Take(14))
+        {
+            var words = new StackPanel { Margin = new Thickness(10, 7) };
+            words.Children.Add(new TextBlock { Text = title, FontSize = 13, TextTrimming = TextTrimming.CharacterEllipsis });
+            words.Children.Add(new TextBlock { Text = where, FontSize = 11, Foreground = Dim });
+            var row = new Border { Child = words, Background = Brushes.Transparent, CornerRadius = new CornerRadius(HubTheme.Round(10)), Cursor = new Cursor(StandardCursorType.Hand) };
+            row.PointerEntered += (_, _) => row.Background = HubTheme.Hover;
+            row.PointerExited += (_, _) => row.Background = Brushes.Transparent;
+            string target = key;
+            row.PointerReleased += (_, e) =>
+            {
+                if (e.InitialPressMouseButton != MouseButton.Left) return;
+                _search.Text = "";
+                Navigate(target);
+            };
+            results.Children.Add(row);
+        }
+        if (found.Count == 0)
+            results.Children.Add(new TextBlock { Text = "Nothing found.", Foreground = Dim, FontSize = 12, Margin = new Thickness(10, 8) });
     }
 
     /// <summary>Updates the counts beside the friends pages (unread messages).</summary>
@@ -420,6 +518,7 @@ sealed partial class SettingsWindow : Window
         {
             CornerRadius = new CornerRadius(Look.Prism ? 18 : HubTheme.Round(8)), Padding = new Thickness(10, 8, 10, 8), Margin = new Thickness(0, 0, 0, 2),
             Background = Brushes.Transparent, Cursor = new Cursor(StandardCursorType.Hand), Child = grid,
+            BorderThickness = new Thickness(3, 0, 0, 0), BorderBrush = Brushes.Transparent,
         };
         item.PointerEntered += (_, _) => { if (Page != key) item.Background = Hover; };
         item.PointerExited += (_, _) => { if (Page != key) item.Background = Brushes.Transparent; };

@@ -26,7 +26,7 @@ public sealed partial class NotchWindow
 
     static readonly IBrush ToolLit = Look.InkA(0x29);
 
-    readonly StackPanel _toolBar = new()
+    readonly WrapPanel _toolBar = new()
     {
         Orientation = Orientation.Horizontal, HorizontalAlignment = Look.Pick(HorizontalAlignment.Right, HorizontalAlignment.Center),
         Margin = Look.Pick(new Thickness(8, 0, 4, 0), new Thickness(36, 0, 36, 0)),

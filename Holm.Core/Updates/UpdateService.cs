@@ -28,6 +28,9 @@ internal sealed class UpdateService : IDisposable
     static readonly Regex Sha256Digest = new(@"\Asha256:([0-9a-fA-F]{64})\z", RegexOptions.CultureInvariant);
     readonly HttpClient _http;
     readonly bool _ownsClient;
+    // The last answer and its tag: asked again with If-None-Match, GitHub says "unchanged" without counting the request.
+    string? _etag;
+    byte[]? _lastBody;
 
     public UpdateService(HttpClient? client = null)
     {
@@ -40,15 +43,24 @@ internal sealed class UpdateService : IDisposable
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(TimeSpan.FromSeconds(30));
         using var request = Request(new Uri(LatestReleaseUrl));
+        if (_etag != null && _lastBody != null) request.Headers.TryAddWithoutValidation("If-None-Match", _etag);
         using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token).ConfigureAwait(false);
         if (response.StatusCode == HttpStatusCode.NotFound) return null;
         if (response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.TooManyRequests)
             throw new HttpRequestException("GitHub is limiting update checks. Try again later.");
-        response.EnsureSuccessStatusCode();
-        await using var stream = await response.Content.ReadAsStreamAsync(timeout.Token).ConfigureAwait(false);
-        using var metadata = new MemoryStream();
-        await CopyBoundedAsync(stream, metadata, MaxMetadataBytes, timeout.Token).ConfigureAwait(false);
-        using var document = JsonDocument.Parse(metadata.ToArray());
+        byte[] body;
+        if (response.StatusCode == HttpStatusCode.NotModified && _lastBody != null) body = _lastBody;
+        else
+        {
+            response.EnsureSuccessStatusCode();
+            await using var stream = await response.Content.ReadAsStreamAsync(timeout.Token).ConfigureAwait(false);
+            using var metadata = new MemoryStream();
+            await CopyBoundedAsync(stream, metadata, MaxMetadataBytes, timeout.Token).ConfigureAwait(false);
+            body = metadata.ToArray();
+            _lastBody = body;
+            _etag = response.Headers.ETag?.ToString();
+        }
+        using var document = JsonDocument.Parse(body);
         var root = document.RootElement;
         if (root.ValueKind != JsonValueKind.Object) throw new InvalidDataException("GitHub returned an invalid release.");
         if (Flag(root, "draft") || Flag(root, "prerelease")) return null;

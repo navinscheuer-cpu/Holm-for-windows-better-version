@@ -143,8 +143,16 @@ public sealed partial class NotchWindow
             () => MeCard(CurrentProfile()),
             new[] { new HubPage(StartPage.Key, "\uE8A9", "Start page", "What the open notch shows, and where", BuildStartPage),
                 new HubPage("design", "\uE790", "Design", "How Holm looks: the design, its accent colour, your own designs", DesignPage),
-                new HubPage("updates", "\uE896", "Updates", "New versions of Holm", UpdatesPage) },
-            new[] { new HubPage("network", "\uE701", "Wi-Fi", "Speed test and connection details", () => new NetworkPage(CurrentLink, TrySetClipboardAsync)) },
+                new HubPage("updates", "\uE896", "Updates", "New versions of Holm", UpdatesPage),
+                new HubPage("news", "\uE945", "What's new", "What changed in this version", NewNewsPage) },
+            new[]
+            {
+                new HubPage("calendar", "\uE787", "Calendar", "Your own appointments, for each account", NewCalendarPage),
+                new HubPage("toolbox", "\uE8A5", "Toolbox", "QR code, passwords, safe notes, converter and more",
+                            () => new ToolboxPage(TrySetClipboardAsync, System.IO.Path.Combine(Diag.Folder, "vault.dat"))),
+                new HubPage("guard", "", "Camera watch", "Switch away when the background changes", () => new GuardPage(_guard)),
+                new HubPage("network", "\uE701", "Wi-Fi", "Speed test and connection details", () => new NetworkPage(CurrentLink, TrySetClipboardAsync)),
+            },
             BuildAccountPage);
         if ((Screens.Primary ?? (Screens.All.Count > 0 ? Screens.All[0] : null)) is { } screen)
             _settingsWindow.Height = Math.Min(740, screen.WorkingArea.Height / screen.Scaling - 24);

@@ -38,7 +38,11 @@ internal sealed class CalendarPage : HubView
         Text = text, FontSize = 12, FontWeight = FontWeight.SemiBold, Foreground = HubTheme.Dim, Margin = new Thickness(4, 14, 0, 6),
     };
 
-    static Border Card(Control content) => new() { Background = HubTheme.Card, CornerRadius = new CornerRadius(12), Padding = new Thickness(14), Child = content };
+    static Border Card(Control content) => new()
+    {
+        Background = HubTheme.Card, CornerRadius = new CornerRadius(HubTheme.Round(12)), Padding = new Thickness(16), Child = content,
+        BorderBrush = HubTheme.Line, BorderThickness = new Thickness(1),
+    };
 
     static string Words(CalendarEntry entry)
         => (entry.Time is { } t ? t.ToString("HH:mm", CultureInfo.InvariantCulture) + "  " : "") + entry.Title;
@@ -66,7 +70,10 @@ internal sealed class CalendarPage : HubView
             page.Children.Add(Card(list));
         }
         Child = HubTheme.Scroller(page);
+        if (!_entered) { _entered = true; Anim.Cascade(page); }
     }
+
+    bool _entered;
 
     Control Month()
     {

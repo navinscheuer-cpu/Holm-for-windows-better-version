@@ -25,6 +25,14 @@ internal static class HubTheme
             (D.SelectedColor, 0.49), (0xFF9CDD57, 1)) : B(D.SelectedColor),
         Line = B(D.LineColor),
         Dim = B(D.DimColor), Faint = B(D.FaintColor), Accent = Look.Accent, Green = B(0xFF30D158), Red = B(0xFFFF453A), Gold = B(0xFFFFC43D);
+    /// <summary>
+    /// The veil behind a conversation: dark over a dark design, none over a light one (where a black veil turned the
+    /// page grey). Light ink means a dark design.
+    /// </summary>
+    public static readonly IBrush ConversationVeil = IsLight(D.Ink) ? B(0x40000000) : Brushes.Transparent;
+
+    static bool IsLight(uint argb) => ((argb >> 16 & 0xFF) * 0.299 + (argb >> 8 & 0xFF) * 0.587 + (argb & 0xFF) * 0.114) > 128;
+
     public static readonly IBrush ActionFill = Look.Aero
         ? Look.VerticalGradient((Mix(D.Accent, 0xFFFFFFFF, 0.16), 0), (Mix(D.Accent, 0xFFFFFFFF, 0.06), 0.43),
             (Mix(D.Accent, 0xFF000000, 0.18), 0.46), (D.Accent, 1))

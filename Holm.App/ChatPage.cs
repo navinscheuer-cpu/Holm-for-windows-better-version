@@ -25,7 +25,7 @@ internal sealed class ChatPage : HubView
     static IBrush B(uint argb) => new SolidColorBrush(Color.FromUInt32(argb)).ToImmutable();
 
     // The page's own shades: the list a little lighter than the conversation, bubbles that stand out from both.
-    static readonly IBrush ListBack = Look.InkA(0x0E), ConversationBack = B(0x40000000), TheirBubble = HubTheme.CardStrong,
+    static readonly IBrush ListBack = Look.InkA(0x0E), ConversationBack = HubTheme.ConversationVeil, TheirBubble = HubTheme.CardStrong,
         Composer = HubTheme.CardStrong, ComposerEdge = Look.InkA(0x1C), DotEdge = HubTheme.Panel;
     static readonly IBrush MyBubble = new LinearGradientBrush
     {
@@ -52,6 +52,8 @@ internal sealed class ChatPage : HubView
     string? _justReacted;
     readonly Dictionary<string, (string Look, Control View)> _bubbles = new();
     int _shown = ShownAtFirst;
+    readonly HashSet<string> _popped = new();
+    bool _filled;
     HashSet<string>? _changed;
 
     public ChatPage(SocialContext social, Friend? with)
@@ -76,12 +78,17 @@ internal sealed class ChatPage : HubView
         searchHost.Children.Add(magnifier);
         _search.TextChanged += (_, _) => ShowList();
         searchRow.Children.Add(searchHost);
+        var groupsButton = RoundButton(HubTheme.Glyph("\uE716", 14), "Groups", 34, HubTheme.Card, HubTheme.Selected);
+        groupsButton.VerticalAlignment = VerticalAlignment.Center;
+        groupsButton.Margin = new Thickness(6, 0, 0, 0);
+        groupsButton.PointerReleased += (_, e) => { e.Handled = true; social.Open?.Invoke("groups", null); };
         var addFriend = RoundButton(HubTheme.Glyph("", 14), "Add a friend", 34, HubTheme.Card, HubTheme.Selected);
         addFriend.VerticalAlignment = VerticalAlignment.Center;
         addFriend.Margin = new Thickness(6, 0, 0, 0);
         addFriend.PointerReleased += (_, e) => { e.Handled = true; social.Open?.Invoke("add", null); };
-        Grid.SetColumn(addFriend, 1);
-        searchRow.Children.Add(addFriend);
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Children = { groupsButton, addFriend } };
+        Grid.SetColumn(buttons, 1);
+        searchRow.Children.Add(buttons);
         left.Children.Add(searchRow);
         _list.Margin = new Thickness(8, 0, 2, 8);
         var listScroll = HubTheme.Scroller(_list);
@@ -303,6 +310,7 @@ internal sealed class ChatPage : HubView
         {
             _bubbles.Clear();
             _shown = ShownAtFirst;
+            _filled = false;
         }
         _friend = _social.Friends().FirstOrDefault(f => f.Key == friend.Key) ?? friend;
         ShowHeader();
@@ -501,12 +509,17 @@ internal sealed class ChatPage : HubView
             bool lastOfMine = message.Mine && next == null;
             string look = BubbleLook(message, joinsPrevious, joinsNext, lastOfMine);
             if (_justReacted == message.Id || !_bubbles.TryGetValue(message.Id, out var kept) || kept.Look != look)
+            {
                 _bubbles[message.Id] = kept = (look, Bubble(message, joinsPrevious, joinsNext, lastOfMine));
+                if (_filled && _popped.Add(message.Id)) Anim.Pop(kept.View);
+            }
             used.Add(message.Id);
             _messages.Children.Add(kept.View);
         }
         foreach (string gone in _bubbles.Keys.Where(id => !used.Contains(id)).ToList()) _bubbles.Remove(gone);
         _justReacted = null;
+        foreach (string id in used) _popped.Add(id);
+        _filled = true;
         if (scrollToEnd) Dispatcher.UIThread.Post(() => _scroll.ScrollToEnd(), DispatcherPriority.Loaded);
     }
 

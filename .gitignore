@@ -15,5 +15,8 @@ TestResults/
 .vscode/
 *.user
 
+# The person-finding models (about 56 MB) are release files on GitHub, not part of the source
+Holm.App/Assets/Models/
+
 # The GIPHY API key built into local release builds (WinNotch.csproj)
 giphy.key
