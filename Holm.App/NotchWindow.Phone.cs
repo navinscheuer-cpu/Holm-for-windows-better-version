@@ -273,7 +273,7 @@ public sealed partial class NotchWindow
     }
 
     /// <summary>The QR code drawn black on white as vector shapes, filling <paramref name="size"/>, quiet zone included (the WPF app's QrCode).</summary>
-    static Control QrImage(string text, double size)
+    internal static Control QrImage(string text, double size)
     {
         using var generator = new QRCodeGenerator();
         using var data = generator.CreateQrCode(text, QRCodeGenerator.ECCLevel.M);

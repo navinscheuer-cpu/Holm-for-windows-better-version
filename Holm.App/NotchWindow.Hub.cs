@@ -71,6 +71,7 @@ public sealed partial class NotchWindow
             new("groups", "", "Groups", "Chat with several friends at once", NewGroupsPage,
                 () => _groups.All.Sum(g => _groupChats.Unread(g.Id))),
             new("calendar", "\uE787", "Calendar", "Your own appointments, for each account", NewCalendarPage),
+            new("toolbox", "", "Toolbox", "QR code, passwords, safe notes, converter and more", () => new ToolboxPage(TrySetClipboardAsync, Path.Combine(Diag.Folder, "vault.dat"))),
             new("achievements", "\uE734", "Achievements", "What you've done with Holm",
                 () => new AchievementsPage(_achievements)),
             new("add", FriendGlyph, "Add a friend", "Share your invite code, or type in a friend's",

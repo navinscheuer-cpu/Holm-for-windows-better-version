@@ -41,7 +41,7 @@ sealed class StartPage : HubView
     readonly Canvas _dropLayer = new() { IsHitTestVisible = false };
     readonly Border _dropLine = new() { Height = 2, CornerRadius = new CornerRadius(1), Background = HubTheme.Accent, IsVisible = false };
     readonly List<(string Section, Border Row)> _rows = new();
-    readonly StackPanel _toolStrip = new() { Orientation = Orientation.Horizontal, Spacing = 4, VerticalAlignment = VerticalAlignment.Center };
+    readonly WrapPanel _toolStrip = new() { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center }; // wraps: there are more tools than fit one row
     readonly TextBlock _toolName = new() { FontSize = 12, Foreground = HubTheme.Dim, Margin = new Thickness(2, 8, 0, 0), TextWrapping = TextWrapping.Wrap };
     readonly CheckBox _showTool = new() { FontSize = 12, Margin = new Thickness(2, 4, 0, 0) };
     readonly Button _toolLeft, _toolRight, _reset;
@@ -315,7 +315,7 @@ sealed class StartPage : HubView
             bool hidden = _layout.IsToolHidden(name);
             var chip = new Border
             {
-                Width = 32, Height = 32, CornerRadius = new CornerRadius(Look.Pick(2, HubTheme.Round(9))), Cursor = new Cursor(StandardCursorType.Hand),
+                Width = 32, Height = 32, Margin = new Thickness(0, 0, 4, 4), CornerRadius = new CornerRadius(Look.Pick(2, HubTheme.Round(9))), Cursor = new Cursor(StandardCursorType.Hand),
                 Background = picked ? HubTheme.Selected : Brushes.Transparent, BorderBrush = picked ? HubTheme.Accent : HubTheme.Line,
                 BorderThickness = new Thickness(picked ? 1.5 : 1), Opacity = tool.On && !hidden ? 1 : 0.4,
                 Child = Center(tool.Icon(picked ? Look.Ink : HubTheme.Dim, 15)),

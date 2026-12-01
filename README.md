@@ -18,13 +18,15 @@ Basiert auf [Holm von ademerci](https://github.com/ademerci/Holm) (MIT-Lizenz). 
 - **Zeichnen** und **Tic-Tac-Toe** im Chat und in Gruppen
 - **Kalender** für jedes Konto (bleibt auf deinem PC)
 - **Übersetzer** (Text geht an [MyMemory](https://mymemory.translated.net))
+- **Toolbox** mit QR-Code, Passwort-Maker, verschlüsselten Notizen, Text sperren, Umrechner, Datei-Prüfsumme, Notenrechner, Datum, Zufall und Gruppen, Text-Werkzeugen und Prozentrechner
 - **Schnellstart**-Knöpfe, Würfel, Münze, zufälliger Freund
 - Knöpfe für **Mail** und **Spotify**
 - Benachrichtigungen auch für Gmail, Thunderbird, Proton Mail, Instagram und Snapchat
 - Anklickbare Links
 
 <p align="center">
-  <img src="docs/better/calendar.png" width="640" alt="Der Kalender">
+  <img src="docs/better/calendar.png" width="460" alt="Der Kalender">
+  <img src="docs/better/toolbox.png" width="460" alt="Die Toolbox">
 </p>
 
 ## Von Holm
