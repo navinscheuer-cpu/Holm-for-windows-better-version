@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Avalonia;
@@ -342,9 +342,8 @@ sealed partial class SettingsWindow : Window
         {
             if (Page == SecretPage && FocusManager?.GetFocusedElement() == null) _pageHost.Focus();
             if (!HasChanges && !_dialog.IsVisible) Refresh();
-            (_shownView as ChatPage)?.Seen();
-            (_shownView as GroupsPage)?.Seen();
-        };
+            (_shownView as MessengerPage)?.Seen();
+                    };
         Deactivated += (_, _) => _typed = "";
         Closing += (_, e) =>
         {

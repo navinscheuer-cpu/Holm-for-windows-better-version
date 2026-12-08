@@ -2,7 +2,7 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <!-- The cross-platform rewrite's own version, ahead of the WPF app's (WinNotch.csproj) it is meant to follow. -->
-    <Version>2.19.0</Version>
+    <Version>2.20.0</Version>
     <ReleaseIsland>Brecqhou</ReleaseIsland>
     <!-- The updater installs only an exe whose product name is "Holm" (UpdateService.ValidateExecutable). -->
     <Product>Holm</Product>
@@ -43,6 +43,14 @@
     <AssemblyMetadata Include="GiphyKey" Value="$(GiphyKey)" />
   </ItemGroup>
 
+  <!-- Whisper.net brings its libraries for every kind of processor; a build keeps only its own. -->
+  <Target Name="OnlyOwnWhisperRuntime" AfterTargets="ComputeResolvedFilesToPublishList" Condition="'$(RuntimeIdentifier)' == 'win-x64'">
+    <ItemGroup>
+      <_OtherWhisper Include="@(ResolvedFileToPublish)" Condition="$([System.String]::Copy('%(ResolvedFileToPublish.RelativePath)').Replace('\','/').Contains('runtimes/win-x86/')) Or $([System.String]::Copy('%(ResolvedFileToPublish.RelativePath)').Replace('\','/').Contains('runtimes/win-arm64/'))" />
+      <ResolvedFileToPublish Remove="@(_OtherWhisper)" />
+    </ItemGroup>
+  </Target>
+
   <PropertyGroup Condition="Exists('Assets\notch.ico')">
     <ApplicationIcon>Assets\notch.ico</ApplicationIcon>
   </PropertyGroup>
@@ -56,6 +64,10 @@
     <PackageReference Include="QRCoder" Version="1.7.0" />
     <!-- Finds people in the camera picture on this PC (with the YOLOX model below). -->
     <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.23.0" />
+    <!-- Lesson notes: Whisper turns speech into text on this PC; NAudio reads the microphone. -->
+    <PackageReference Include="Whisper.net" Version="1.9.1" />
+    <PackageReference Include="Whisper.net.Runtime" Version="1.9.1" />
+    <PackageReference Include="NAudio.WinMM" Version="2.2.1" Condition="'$(HolmWindows)' == 'true'" />
     <PackageReference Include="AvaloniaUI.DiagnosticsSupport" Version="2.2.3">
       <IncludeAssets Condition="'$(Configuration)' != 'Debug'">None</IncludeAssets>
       <PrivateAssets Condition="'$(Configuration)' != 'Debug'">All</PrivateAssets>

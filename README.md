@@ -14,8 +14,10 @@ Basiert auf [Holm von ademerci](https://github.com/ademerci/Holm) (MIT-Lizenz). 
 
 ## Neu in dieser Version
 
+- **VPN & Wi-Fi:** schaltet die kostenlose WARP-App von Cloudflare, wählt über das Tor-Netzwerk ein Land und misst die Geschwindigkeit
+- **Lesson notes:** schreibt mit, was gesagt wird (auf deinem PC, nur mit Einverständnis aller), und **USB key**
 - **Kamera-Überwachung:** wechselt dein Fenster, wenn jemand Fremdes ins Kamerabild kommt (Gesichter, ganze Personen per KI, Veränderungen im Hintergrund) und geht danach zurück
-- **Gruppenchat** mit bis zu 8 Personen: Reaktionen, GIFs, Dateien, Umfragen, Antworten, @Namen
+- **Gruppenchat** (in derselben Liste wie die Einzelchats) mit bis zu 8 Personen: Reaktionen, GIFs, Dateien, Umfragen, Antworten, @Namen
 - **Zeichnen** und **Tic-Tac-Toe** im Chat und in Gruppen
 - **Kalender** für jedes Konto (bleibt auf deinem PC)
 - **Toolbox** mit QR-Code, Passwort-Maker, verschlüsselten Notizen, Text sperren, Umrechner, Datei-Prüfsumme, Notenrechner, Datum, Zufall und Gruppen, Text-Werkzeugen und Prozentrechner

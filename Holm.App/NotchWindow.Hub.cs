@@ -36,6 +36,8 @@ public sealed partial class NotchWindow
         Anim.Enabled = () => _settings.Animations;
         InitGroups();
         InitCalendar();
+        InitListen();
+        InitUsbKey(); RestoreProxy();
         _ = ShowWhatsNewAsync();
         _guard = new GuardController(System.IO.Path.Combine(Diag.Folder, "guard.json"));
         _friends.ChatReceived += OnChatReceived;
@@ -69,11 +71,9 @@ public sealed partial class NotchWindow
         return new List<HubPage>
         {
             new("activity", "\uE716", "Active now", "What your friends are up to", () => new ActivityPage(social)),
-            new("chat", ChatsGlyph, "Chat", "Messages with your friends, sealed so only you two can read them",
-                () => { var page = new ChatPage(social, _hubFriend); _hubFriend = null; return page; },
-                () => social.Chats.UnreadTotal),
-            new("groups", "", "Groups", "Chat with several friends at once", NewGroupsPage,
-                () => _groups.All.Sum(g => _groupChats.Unread(g.Id))),
+            new("chat", ChatsGlyph, "Chat", "Friends and groups in one place, sealed so only those in the chat can read it",
+                NewMessengerPage,
+                () => social.Chats.UnreadTotal + _groups.All.Sum(g => _groupChats.Unread(g.Id))),
             new("add", FriendGlyph, "Add a friend", "Share your invite code, or type in a friend's",
                 () => new AddFriendPage(social), () => social.Incoming().Count),
             new("achievements", "\uE734", "Achievements", "What you've done with Holm",
@@ -243,7 +243,7 @@ public sealed partial class NotchWindow
 
     /// <summary>Whether the Holm window is in front, showing the chat with this friend.</summary>
     bool Reading(Friend friend)
-        => _settingsWindow is { IsActive: true, ShownView: ChatPage page } && page.Friend?.Key == friend.Key;
+        => _settingsWindow is { IsActive: true, ShownView: MessengerPage page } && page.Friend?.Key == friend.Key;
 
     void OnChatReceived(Friend friend, string id, string text, long sent)
         => Received(friend, new FriendMessage { Id = id, Mine = false, Text = text, Sent = sent, State = ChatState.Received });

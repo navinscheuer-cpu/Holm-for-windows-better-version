@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
@@ -54,6 +54,7 @@ public sealed partial class NotchWindow
         new(HomeLayout.Calendar, "Calendar", (brush, size) => ToolIcon("\uE787", brush, size)),
         new(HomeLayout.Mail, "Mail", (brush, size) => ToolIcon("\uE715", brush, size)),
         new(HomeLayout.Spotify, "Spotify", (brush, size) => ToolIcon("\uEC4F", brush, size)),
+        new(HomeLayout.Listen, "Lesson notes", (brush, size) => ToolIcon("\uE720", brush, size)),
     }, StartPageSwitches());
 
     static TextBlock ToolIcon(string glyph, IBrush brush, double size) => new() { Text = glyph, FontFamily = IconFont, FontSize = size, Foreground = brush };
@@ -106,7 +107,7 @@ public sealed partial class NotchWindow
             [HomeLayout.Chats] = _chatsToolBtn, [HomeLayout.Beam] = _beamToolBtn, [HomeLayout.Clipboard] = _clipboardToolBtn, [HomeLayout.Mixer] = _mixerToolBtn,
             [HomeLayout.Ai] = _aiToolBtn, [HomeLayout.ColorPicker] = _colorPickerBtn,
             [HomeLayout.Translate] = _translateToolBtn, [HomeLayout.Launch] = _launchToolBtn, [HomeLayout.Calendar] = _calendarToolBtn,
-            [HomeLayout.Mail] = _mailToolBtn, [HomeLayout.Spotify] = _spotifyToolBtn,
+            [HomeLayout.Mail] = _mailToolBtn, [HomeLayout.Spotify] = _spotifyToolBtn, [HomeLayout.Listen] = _listenToolBtn,
         };
         var wanted = _home.ToolOrder.Select(tool => buttons[tool]).ToList();
         wanted.AddRange(_toolBar.Children.Where(child => !wanted.Contains(child)).ToList());

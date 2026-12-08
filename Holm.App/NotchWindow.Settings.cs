@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -151,7 +151,12 @@ public sealed partial class NotchWindow
                 new HubPage("toolbox", "\uE8A5", "Toolbox", "QR code, passwords, safe notes, converter and more",
                             () => new ToolboxPage(TrySetClipboardAsync, System.IO.Path.Combine(Diag.Folder, "vault.dat"))),
                 new HubPage("guard", "", "Camera watch", "Switch away when the background changes", () => new GuardPage(_guard)),
-                new HubPage("network", "\uE701", "Wi-Fi", "Speed test and connection details", () => new NetworkPage(CurrentLink, TrySetClipboardAsync)),
+                new HubPage("listen", "\uE720", "Lesson notes", "The microphone writes down what is said and marks what matters", NewListenPage),
+                new HubPage("usbkey", "\uE88E", "USB key", "A stick that does something when you plug it in", NewUsbKeyPage),
+                new HubPage("network", "\uE701", "VPN & Wi-Fi", "VPN, location, speed test and connection details", () => new ConnectionPage(
+                    speed => new VpnPage(url => Try(() => _shell.Open(url)), on => ShowPeek("\uE72E", on ? "VPN is on" : "VPN is off", "", null, seconds: 3),
+                        new TorControls(() => _tor, () => _torStatus, ConnectTorAsync, NewTorRouteAsync, DisconnectTor, () => _torWanted), speed),
+                    () => new NetworkPage(CurrentLink, TrySetClipboardAsync, () => _tor))),
             },
             BuildAccountPage);
         if ((Screens.Primary ?? (Screens.All.Count > 0 ? Screens.All[0] : null)) is { } screen)

@@ -23,12 +23,19 @@ public sealed partial class NotchWindow
         _friends.GroupChatReceived += OnGroupChatReceived;
     }
 
-    /// <summary>The group the next Groups page should open with.</summary>
+    /// <summary>The group the next chat page should open with.</summary>
     string? _hubGroup;
 
-    GroupsPage NewGroupsPage()
+    MessengerPage NewMessengerPage()
     {
-        var page = new GroupsPage(_groups, _groupChats, Social(), new GroupActions
+        var page = new MessengerPage(Social(), _groups, _groupChats, NewGroupsPage, _hubFriend, _hubGroup);
+        (_hubFriend, _hubGroup) = (null, null);
+        return page;
+    }
+
+    GroupsPage NewGroupsPage(string? with)
+    {
+        return new GroupsPage(_groups, _groupChats, Social(), new GroupActions
         {
             MyKey = () => _friends.EnsureMe().PublicKey,
             Send = (group, text) => SendGroupChat(group, text),
@@ -40,15 +47,13 @@ public sealed partial class NotchWindow
             Vote = VoteInGroup,
             Change = ChangeGroup,
             SendFiles = SendGroupFiles,
-        }, _hubGroup);
-        _hubGroup = null;
-        return page;
+        }, with);
     }
 
     void OpenGroup(string id)
     {
         _hubGroup = id;
-        ShowHub("groups");
+        ShowHub("chat");
     }
 
     void OnGroupChatReceived(Friend sender, FriendNote note)
@@ -69,7 +74,7 @@ public sealed partial class NotchWindow
                     _groupChats.Forget(group.Id);
                 return;
         }
-        bool reading = _settingsWindow is { IsActive: true, ShownView: GroupsPage page } && page.GroupId == group.Id;
+        bool reading = _settingsWindow is { IsActive: true, ShownView: MessengerPage page } && page.GroupId == group.Id;
         var message = new FriendMessage
         {
             Id = note.MessageId!, Mine = false, Text = note.Text!, Sent = note.Sent, State = ChatState.Received, Sender = sender.Name,

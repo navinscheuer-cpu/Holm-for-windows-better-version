@@ -1,6 +1,7 @@
 # Fremde Bestandteile
 
-Diese Version baut auf Arbeit anderer auf. Alle Bestandteile stehen unter Lizenzen, die das Weitergeben erlauben.
+Diese Version baut auf Arbeit anderer auf. Die Lizenz steht jeweils daneben. Modelle und Tor sind nicht in der App enthalten. „Tor“ ist eine Marke des Tor Project; diese App wird nicht von ihm unterstützt.
+Cloudflare WARP ist eine eigene App von Cloudflare und nicht enthalten.
 
 | Bestandteil | Wofür | Lizenz |
 | --- | --- | --- |
@@ -10,6 +11,11 @@ Diese Version baut auf Arbeit anderer auf. Alle Bestandteile stehen unter Lizenz
 | [Avalonia](https://avaloniaui.net/) | Oberfläche | MIT |
 | [SkiaSharp](https://github.com/mono/SkiaSharp) | Zeichnen | MIT |
 | [QRCoder](https://github.com/codebude/QRCoder) | QR-Codes | MIT |
+| [Whisper.net](https://github.com/sandrohanea/whisper.net) und [whisper.cpp](https://github.com/ggml-org/whisper.cpp) | Spracherkennung für Lesson notes | MIT |
+| [NAudio](https://github.com/naudio/NAudio) | Mikrofon aufnehmen | MIT |
+| [Whisper-Modelle](https://github.com/openai/whisper) von OpenAI (ggml-Fassung von ggerganov) | Spracherkennung, werden bei Bedarf von Hugging Face geladen | MIT |
+| [Schweizerdeutsch-Modell](https://huggingface.co/gariwat/swiss-german-whisper-ggml) (Flurin17 / gariwat) | wird bei Bedarf von Hugging Face geladen | CC BY-NC 4.0, **nur nicht-kommerziell** |
+| [Tor](https://www.torproject.org/) vom Tor Project | Länderwahl; wird bei Bedarf von torproject.org geladen und geprüft | 3-Clause BSD |
 | Fluent System Icons | Symbole (siehe `Holm.App/Assets/HolmIcons-LICENSE.txt`) | MIT |
 
 ## Die Modelle

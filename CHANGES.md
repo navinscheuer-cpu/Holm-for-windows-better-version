@@ -2,6 +2,12 @@
 
 Was diese Version zu [Holm von ademerci](https://github.com/ademerci/Holm) hinzufügt. Die Änderungen des Originals stehen in `CHANGELOG.md`.
 
+## 2.20.0
+- **VPN & Wi-Fi:** Cloudflare WARP, Länderwahl über Tor, Speedtest und Verbindungsdetails auf einer Seite.
+- **Chat und Gruppen** zusammengelegt.
+- **Lesson notes** (Spracherkennung auf dem PC) und **USB key**.
+- Neue Animationen.
+
 ## 2.19.0
 - **Kleinere Updates:** Die zwei KI-Modelle stecken nicht mehr in der App, sondern werden einmal von GitHub geladen und geprüft (App 190 MB statt 243 MB).
 - **Was ist neu?** Nach einem Update zeigt Holm die Release-Notizen. **Problem melden** öffnet eine vorbereitete GitHub-Meldung nur mit Version und Windows.

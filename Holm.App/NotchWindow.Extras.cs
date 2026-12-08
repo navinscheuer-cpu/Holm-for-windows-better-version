@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Linq;
 using Avalonia;
@@ -18,7 +18,7 @@ public sealed partial class NotchWindow
 {
     readonly StackPanel _translatePage = new() { IsVisible = false, Spacing = 6 };
     readonly StackPanel _launchPage = new() { IsVisible = false, Spacing = 6 };
-    NotchButton _translateToolBtn = null!, _launchToolBtn = null!, _calendarToolBtn = null!, _mailToolBtn = null!, _spotifyToolBtn = null!;
+    NotchButton _translateToolBtn = null!, _launchToolBtn = null!, _calendarToolBtn = null!, _mailToolBtn = null!, _spotifyToolBtn = null!, _listenToolBtn = null!;
     readonly TextBox _translateBox = NotchTextBox(), _launchName = NotchTextBox(), _launchTarget = NotchTextBox();
     readonly TextBlock _translateResult = new() { FontSize = 14, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(4, 0) };
     readonly WrapPanel _launchButtons = new();
@@ -35,6 +35,11 @@ public sealed partial class NotchWindow
         {
             CloseFromInside();
             Avalonia.Threading.Dispatcher.UIThread.Post(() => ShowHub("calendar"), Avalonia.Threading.DispatcherPriority.Background);
+        });
+        _listenToolBtn = ActionButton("Listen", "\uE720", "Lesson notes (microphone)", () =>
+        {
+            CloseFromInside();
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => ShowHub("listen"), Avalonia.Threading.DispatcherPriority.Background);
         });
         _mailToolBtn = ActionButton("Mail", "", "Mail (right-click for Gmail)", () => OpenFirst("Mail", "outlookmail:", "https://outlook.live.com/mail/"));
         var gmail = new MenuItem { Header = "Open Gmail" };

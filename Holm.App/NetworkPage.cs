@@ -32,12 +32,14 @@ internal sealed class NetworkPage : HubView
     readonly StackPanel _rows = new();
     readonly DispatcherTimer _settle = new() { Interval = TimeSpan.FromSeconds(1) };
     CancellationTokenSource? _cancel;
+    readonly Func<TorSession?> _tor;
     SpeedProgress? _last;
     bool _detached;
 
-    public NetworkPage(Func<NetworkLink?> link, Func<string, Task<bool>> copy)
+    public NetworkPage(Func<NetworkLink?> link, Func<string, Task<bool>> copy, Func<TorSession?> tor)
     {
         _link = link;
+        _tor = tor;
         _copy = copy;
         var content = new StackPanel();
 
@@ -124,11 +126,14 @@ internal sealed class NetworkPage : HubView
         using var cancel = new CancellationTokenSource();
         _cancel = cancel;
         _go.Content = "Stop";
+        // With a location on, the test goes the same way as the browser, with far less data.
+        var location = _tor();
         var progress = new Progress<SpeedProgress>(p => { if (_cancel == cancel) Show(p, null); });
         try
         {
-            _last = await SpeedTest.RunAsync(progress, cancel.Token);
+            _last = await SpeedTest.RunAsync(progress, cancel.Token, location?.Port);
             Show(_last, null);
+            if (location != null) _phase.Text = "Download through Tor (" + location.Country.Name + "), short test";
         }
         catch (OperationCanceledException) when (cancel.IsCancellationRequested)
         {

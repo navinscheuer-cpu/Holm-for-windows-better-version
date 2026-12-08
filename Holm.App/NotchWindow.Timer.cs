@@ -102,7 +102,7 @@ public sealed partial class NotchWindow
         var hub = new MenuItem { Header = "Friends and chat…" };
         hub.Click += (_, _) => Dispatcher.UIThread.Post(() => OpenChat(null), DispatcherPriority.Background);
         var network = new MenuItem { Header = "Wi-Fi and speed test…" };
-        network.Click += (_, _) => Dispatcher.UIThread.Post(() => ShowHub("network"), DispatcherPriority.Background);
+        network.Click += (_, _) => Dispatcher.UIThread.Post(() => { ConnectionPage.SpeedWanted = true; ShowHub("network"); }, DispatcherPriority.Background);
         var mute = new MenuItem { Header = MutePopOutsLabel, ToggleType = MenuItemToggleType.CheckBox };
         mute.Click += (_, _) => SetMutePopOuts(!_settings.MutePopOuts);
         var menu = new ContextMenu();

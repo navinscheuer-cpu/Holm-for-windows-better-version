@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
@@ -236,6 +236,9 @@ public sealed partial class NotchWindow : Window
         StopAiUsage();
         StopAccount();
         ForgetClipFiles();
+        _listen?.Shutdown();
+        DisconnectTor();
+
         base.OnClosed(e);
     }
 

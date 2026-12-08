@@ -114,6 +114,7 @@ internal static class HubTheme
             if (e.Property == TemplatedControl.BackgroundProperty)
                 foreach (string state in new[] { "PointerOver", "Pressed", "Disabled" }) button.Resources["ButtonBackground" + state] = button.Background;
         };
+        Anim.Springy(button);
         return button;
     }
 

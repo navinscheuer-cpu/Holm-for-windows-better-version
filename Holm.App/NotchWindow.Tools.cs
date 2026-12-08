@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
@@ -92,7 +92,7 @@ public sealed partial class NotchWindow
     static NotchButton ToolWord(string word, Control classic)
     {
         if (Look.Instrument) return ToolWord(word, "");
-        var button = new NotchButton(classic) { Width = 29, Height = 32, Margin = new Thickness(0) };
+        var button = new NotchButton(classic) { Width = 27, Height = 32, Margin = new Thickness(0) };
         if (Look.Aero)
         {
             button.Rest = HubTheme.ActionSurface;
@@ -311,6 +311,7 @@ public sealed partial class NotchWindow
         _translateToolBtn.IsVisible = !_home.IsToolHidden(HomeLayout.Translate);
         _launchToolBtn.IsVisible = !_home.IsToolHidden(HomeLayout.Launch);
         _calendarToolBtn.IsVisible = !_home.IsToolHidden(HomeLayout.Calendar);
+        _listenToolBtn.IsVisible = !_home.IsToolHidden(HomeLayout.Listen);
         _mailToolBtn.IsVisible = !_home.IsToolHidden(HomeLayout.Mail);
         _spotifyToolBtn.IsVisible = !_home.IsToolHidden(HomeLayout.Spotify);
         foreach (var (_, button, which) in ToolPages())

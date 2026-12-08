@@ -101,6 +101,16 @@ internal sealed class GroupsPage : HubView
         else ShowCreate();
     }
 
+    /// <summary>Only the conversation: the combined chat page has the list.</summary>
+    internal void HideList()
+    {
+        if (Child is not Border { Child: Grid layout } frame) return;
+        frame.BorderThickness = new Thickness(0);
+        frame.CornerRadius = new CornerRadius(0);
+        layout.ColumnDefinitions = new ColumnDefinitions("0,0,*");
+        foreach (var part in layout.Children) part.IsVisible = Grid.GetColumn(part) == 2;
+    }
+
     public override void Detach()
     {
         _gone = true;
@@ -178,7 +188,7 @@ internal sealed class GroupsPage : HubView
 
     static TextBlock Note(string text) => new() { Text = text, Foreground = HubTheme.Dim, FontSize = 12, TextWrapping = TextWrapping.Wrap };
 
-    void ShowCreate()
+    internal void ShowCreate()
     {
         GroupId = null;
         _scroll = null;
@@ -221,7 +231,7 @@ internal sealed class GroupsPage : HubView
 
     // ───────────── the one you're in ─────────────
 
-    void Show(string id)
+    internal void Show(string id)
     {
         if (_groups.Find(id) is not { } group) return;
         GroupId = id;

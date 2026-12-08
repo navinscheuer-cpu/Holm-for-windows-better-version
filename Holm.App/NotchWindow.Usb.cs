@@ -53,13 +53,14 @@ public sealed partial class NotchWindow
         _usb.RemoveAll(d => d.Id == drive.Id);
         _usb.Add(drive);
         Diag.Log("USB drive plugged in");
-        if (!_taskVisible && !_sharing) ShowUsb(drive);
+        if (!KeyArrived(drive) && !_taskVisible && !_sharing) ShowUsb(drive);
         ShowUsbRows();
     }
 
     void UsbRemoved(string id)
     {
         _usb.RemoveAll(d => d.Id == id);
+        KeyPulled(id);
         // Pulled out while its pop-out was up: nothing left to open. (After "Eject", "Safe to remove" stays.)
         if (_usbShown == id && _ejecting != id) HideTask();
         ShowUsbRows();

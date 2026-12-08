@@ -14,7 +14,24 @@ public sealed record ModelInfo(string Name, string Title, long Size, string Sha2
 {
     public const string Repository = "navinscheuer-cpu/Holm-for-windows-better-version";
 
-    public string Url => $"https://github.com/{Repository}/releases/download/models-1/{Name}";
+    public string? Source { get; init; }
+
+    public string Url => Source ?? $"https://github.com/{Repository}/releases/download/models-1/{Name}";
+
+    /// <summary>Whisper "small" (OpenAI, MIT), as converted for whisper.cpp: turns speech into text on this PC.</summary>
+    public static readonly ModelInfo Speech = new("ggml-small.bin", "Speech model", 487_601_967, "1be3a9b2063867b937e64e2ec7483364a79917e157fa98c5d94b5c1fffea987b")
+        { Source = "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-small.bin" };
+
+    /// <summary>Whisper "large-v3-turbo" (OpenAI, MIT), compressed: clearly fewer mistakes, about four times the work.</summary>
+    public static readonly ModelInfo SpeechAccurate = new("ggml-large-v3-turbo-q5_0.bin", "Accurate speech model", 574_041_195, "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2")
+        { Source = "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-large-v3-turbo-q5_0.bin" };
+
+    /// <summary>
+    /// The turbo model further trained on Swiss German by Flurin17 (converted by gariwat). Licence CC BY-NC 4.0: free for
+    /// non-commercial use, with the author named.
+    /// </summary>
+    public static readonly ModelInfo SpeechSwiss = new("ggml-swiss-turbo-q5_0.bin", "Swiss German speech model", 574_041_195, "2d56e773724a247360067b527417842b81d25ff891fed014341a6844f15ea612")
+        { Source = "https://huggingface.co/gariwat/swiss-german-whisper-ggml/resolve/b2fd4f5cc842dca6ed983825f0aea9cb13c72b7b/ggml-model-q5_0.bin" };
 
     public static readonly ModelInfo Quick = new("yolox_tiny.onnx", "Quick model", 20_219_662, "427cc366d34e27ff7a03e2899b5e3671425c262ea2291f88bb942bc1cc70b0f7");
     public static readonly ModelInfo Precise = new("yolox_s.onnx", "Precise model", 35_858_002, "c5c2d13e59ae883e6af3b45daea64af4833a4951c92d116ec270d9ddbe998063");

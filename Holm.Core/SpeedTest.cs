@@ -40,25 +40,35 @@ internal static partial class SpeedTest
     public const long MaxBytesPerPhase = 300_000_000;
     const int Streams = 4, Pings = 8, DownChunk = 25_000_000, UpChunk = 8_000_000;
 
-    static readonly HttpClient Http = new(new SocketsHttpHandler
-    {
-        ConnectTimeout = TimeSpan.FromSeconds(10),
-        MaxConnectionsPerServer = Streams,
-        AutomaticDecompression = DecompressionMethods.None,
-    })
-    { Timeout = Timeout.InfiniteTimeSpan };
+    /// <summary>Through Tor a phase stops much sooner: its servers are run by volunteers.</summary>
+    public const long MaxBytesThroughProxy = 3_000_000;
 
-    static SpeedTest() => Http.DefaultRequestHeaders.UserAgent.ParseAdd("Holm (+https://github.com/ademerci/Holm)");
+    // A new client for each test: a kept connection would still go the way it went before the VPN or location changed.
+    static HttpClient Client(int? proxyPort)
+    {
+        var handler = new SocketsHttpHandler
+        {
+            ConnectTimeout = TimeSpan.FromSeconds(10),
+            MaxConnectionsPerServer = Streams,
+            AutomaticDecompression = DecompressionMethods.None,
+        };
+        if (proxyPort is { } port) handler.Proxy = new WebProxy("http://127.0.0.1:" + port);
+        var http = new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan };
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("Holm (+https://github.com/ademerci/Holm)");
+        return http;
+    }
 
     /// <summary>Ping, download, upload; <paramref name="progress"/> hears about each value as it changes.</summary>
-    public static async Task<SpeedProgress> RunAsync(IProgress<SpeedProgress>? progress, CancellationToken cancel)
+    public static async Task<SpeedProgress> RunAsync(IProgress<SpeedProgress>? progress, CancellationToken cancel, int? proxyPort = null)
     {
+        using var http = Client(proxyPort);
+        long most = proxyPort == null ? MaxBytesPerPhase : MaxBytesThroughProxy;
         progress?.Report(new(SpeedPhase.Ping, null, null, null));
-        var (ping, ip, server) = await PingAsync(cancel);
+        var (ping, ip, server) = await PingAsync(http, cancel);
         progress?.Report(new(SpeedPhase.Download, ping, 0, null, ip, server));
-        double down = await MeasureAsync(DownloadOnceAsync, live => progress?.Report(new(SpeedPhase.Download, ping, live, null, ip, server)), cancel);
+        double down = await MeasureAsync((c, t) => DownloadOnceAsync(http, c, t), most, live => progress?.Report(new(SpeedPhase.Download, ping, live, null, ip, server)), cancel);
         progress?.Report(new(SpeedPhase.Upload, ping, down, 0, ip, server));
-        double up = await MeasureAsync(UploadOnceAsync, live => progress?.Report(new(SpeedPhase.Upload, ping, down, live, ip, server)), cancel);
+        double up = await MeasureAsync((c, t) => UploadOnceAsync(http, c, t), most, live => progress?.Report(new(SpeedPhase.Upload, ping, down, live, ip, server)), cancel);
         var done = new SpeedProgress(SpeedPhase.Done, ping, down, up, ip, server);
         progress?.Report(done);
         return done;
@@ -68,7 +78,7 @@ internal static partial class SpeedTest
     /// The median time for an empty answer, in ms. The first request opens the connection and doesn't count. The
     /// answers also say which address they came from (cf-meta-ip) and which Cloudflare location sent them (CF-RAY).
     /// </summary>
-    static async Task<(double Ms, string? PublicIp, string? Server)> PingAsync(CancellationToken cancel)
+    static async Task<(double Ms, string? PublicIp, string? Server)> PingAsync(HttpClient http, CancellationToken cancel)
     {
         var times = new List<double>();
         string? ip = null, server = null;
@@ -79,7 +89,7 @@ internal static partial class SpeedTest
             using var one = CancellationTokenSource.CreateLinkedTokenSource(cancel);
             one.CancelAfter(PingTimeout);
             HttpResponseMessage response;
-            try { response = await Http.GetAsync(Server + "__down?bytes=0", HttpCompletionOption.ResponseHeadersRead, one.Token); }
+            try { response = await http.GetAsync(Server + "__down?bytes=0", HttpCompletionOption.ResponseHeadersRead, one.Token); }
             catch (OperationCanceledException) when (!cancel.IsCancellationRequested)
             { throw new HttpRequestException("The speed test server didn't answer – check your connection and try again."); }
             using var disposeResponse = response;
@@ -101,9 +111,9 @@ internal static partial class SpeedTest
         return code.Length is >= 3 and <= 4 && code.All(char.IsAsciiLetterUpper) ? code : null;
     }
 
-    static async Task DownloadOnceAsync(Counter counter, CancellationToken cancel)
+    static async Task DownloadOnceAsync(HttpClient http, Counter counter, CancellationToken cancel)
     {
-        using var response = await Http.GetAsync(Server + "__down?bytes=" + DownChunk, HttpCompletionOption.ResponseHeadersRead, cancel);
+        using var response = await http.GetAsync(Server + "__down?bytes=" + DownChunk, HttpCompletionOption.ResponseHeadersRead, cancel);
         response.EnsureSuccessStatusCode();
         await using var stream = await response.Content.ReadAsStreamAsync(cancel);
         var buffer = new byte[64 * 1024];
@@ -111,10 +121,10 @@ internal static partial class SpeedTest
         while ((read = await stream.ReadAsync(buffer, cancel)) > 0) counter.Add(read);
     }
 
-    static async Task UploadOnceAsync(Counter counter, CancellationToken cancel)
+    static async Task UploadOnceAsync(HttpClient http, Counter counter, CancellationToken cancel)
     {
         using var content = new ZeroContent(UpChunk, counter);
-        using var response = await Http.PostAsync(Server + "__up", content, cancel);
+        using var response = await http.PostAsync(Server + "__up", content, cancel);
         response.EnsureSuccessStatusCode();
     }
 
@@ -122,7 +132,7 @@ internal static partial class SpeedTest
     /// Runs <paramref name="once"/> on a few connections over and over until the phase is up, and returns Mbps after
     /// the warm-up. <paramref name="live"/> gets the speed so far about four times a second.
     /// </summary>
-    static async Task<double> MeasureAsync(Func<Counter, CancellationToken, Task> once, Action<double> live, CancellationToken cancel)
+    static async Task<double> MeasureAsync(Func<Counter, CancellationToken, Task> once, long most, Action<double> live, CancellationToken cancel)
     {
         var counter = new Counter();
         using var phase = CancellationTokenSource.CreateLinkedTokenSource(cancel);
@@ -135,7 +145,7 @@ internal static partial class SpeedTest
         {
             await Task.WhenAny(all, Task.Delay(250, phase.Token)).ConfigureAwait(false);
             if (warmBytes < 0 && clock.Elapsed >= Warmup) { warmBytes = counter.Bytes; warmTime = clock.Elapsed; }
-            if (counter.Bytes >= MaxBytesPerPhase) phase.Cancel();
+            if (counter.Bytes >= most) phase.Cancel();
             live(Rate(counter.Bytes, clock.Elapsed, warmBytes, warmTime));
         }
         long bytes = counter.Bytes;

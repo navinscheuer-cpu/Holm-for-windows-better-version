@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -207,6 +207,16 @@ internal sealed class ChatPage : HubView
         social.Chats.Changed += OnChanged;
         social.Changed += OnFriendsChanged;
         AttachedToVisualTree += (_, _) => _input.Focus();
+    }
+
+    /// <summary>Only the conversation: the combined chat page has the list.</summary>
+    internal void HideList()
+    {
+        if (Child is not Border { Child: Grid layout } frame) return;
+        frame.BorderThickness = new Thickness(0);
+        frame.CornerRadius = new CornerRadius(0);
+        layout.ColumnDefinitions = new ColumnDefinitions("0,0,*");
+        foreach (var part in layout.Children) part.IsVisible = Grid.GetColumn(part) == 2;
     }
 
     /// <summary>The friend whose conversation is shown.</summary>
